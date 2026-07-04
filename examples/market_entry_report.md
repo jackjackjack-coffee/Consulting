@@ -2,7 +2,7 @@
 
 ## Recommendation
 
-Enter the market with a 12-outlet footprint concentrated in dense urban districts, but stage the rollout. The top-down SOM (~$9M) is corroborated by the bottom-up build (~$10M), and the base case delivers positive NPV at a 10% discount rate with payback inside the 5-year horizon. The case is not robust to the downside scenario (negative NPV), and sensitivity analysis shows value hinges on revenue drivers (year-1 revenue and operating margin). De-risk with a phased rollout: 4 pilot outlets in year 1, expanding only if unit economics match plan.
+Enter the market with a 12-outlet footprint concentrated in dense urban districts, but stage the rollout. The top-down SOM (~$9M) is corroborated by the bottom-up build (~$10M), and the base case delivers positive NPV at a 10% discount rate with payback inside the 5-year horizon. The case is not robust to the downside scenario (negative NPV), and sensitivity analysis shows value hinges on revenue drivers (year-1 revenue and operating margin). Monte Carlo simulation across 10,000 cases puts the probability of value creation at 52%. De-risk with a phased rollout: 4 pilot outlets in year 1, expanding only if unit economics match plan.
 
 ## Market opportunity
 
@@ -52,3 +52,25 @@ Bottom-up cross-check from unit economics: $10.0M (107% of top-down SOM).
 | growth | $-341,584 | $1.8M | $2.1M |
 | initial_investment | $1.6M | $-322,907 | $1.9M |
 | fixed_costs | $1.3M | $36,090 | $1.2M |
+
+## Risk simulation (Monte Carlo)
+
+Across 10,000 simulated cases, the probability of creating value at the hurdle rate is **52%**.
+
+| NPV distribution | Value |
+|---|---|
+| Mean | $73,669 |
+| 5th percentile | $-1.8M |
+| 25th percentile | $-726,805 |
+| Median | $58,518 |
+| 75th percentile | $861,879 |
+| 95th percentile | $2.0M |
+
+## Outlet break-even
+
+| Measure | Value |
+|---|---|
+| Break-even transactions / day | 251 |
+| Break-even annual revenue | $615,238 |
+| Planned annual revenue (340 tx/day) | $832,320 |
+| Margin of safety | 26% |
