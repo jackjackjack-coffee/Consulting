@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Consulting Analytics Toolkit — Market Entry, Modeled</title>
+<meta name="description" content="Interactive demo of consulting_toolkit, a Python toolkit reproducing the quantitative core of a strategy engagement: TAM/SAM/SOM market sizing, competitor benchmarking, RFM segmentation, and NPV/IRR scenario &amp; sensitivity modeling." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314100c'/%3E%3Cpath d='M6 8 h20 M9 14 h14 M12 20 h8 M14.5 26 h3' stroke='%23c2742a' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #14100c;
+    --ink2: #1e1913;
+    --line: #2e2820;
+    --warm: #ece7df;
+    --muted: #8a8378;
+    --amber: #c2742a;
+    --amber-hi: #e3a256;
+    --blue: #5b8fd6;
+    --font-display: "Cormorant Garamond", serif;
+    --font-sans: "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; border-color: var(--line); }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--ink); color: var(--warm);
+    font-family: var(--font-sans); font-weight: 300; line-height: 1.6;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--amber); color: var(--ink); }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+  @media (min-width: 640px) { .wrap { padding: 0 2.5rem; } }
+
+  .eyebrow { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber-hi); }
+  .display { font-family: var(--font-display); font-style: italic; font-weight: 500; line-height: 1.02; color: var(--warm); }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.4rem 0; border-bottom: 1px solid var(--line); }
+  header.top .brand { font-family: var(--font-display); font-style: italic; font-size: 1.15rem; }
+  header.top nav { display: flex; gap: 1.4rem; flex-wrap: wrap; }
+  header.top nav a { font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); transition: color 0.25s; }
+  header.top nav a:hover { color: var(--amber-hi); }
+
+  .hero { padding: 4.5rem 0 3.5rem; border-bottom: 1px solid var(--line); }
+  .hero h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); margin: 1.1rem 0 1.4rem; max-width: 20ch; }
+  .hero .lead { max-width: 44rem; color: rgba(236, 231, 223, 0.72); font-size: 1.02rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.6rem; }
+  .chip { font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); padding: 0.4rem 0.7rem; background: rgba(30,25,19,0.4); }
+  .hero-links { display: flex; flex-wrap: wrap; gap: 1.6rem; margin-top: 2rem; }
+  .hero-links a { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--amber-hi); border-bottom: 1px solid rgba(194,116,42,0.4); padding-bottom: 0.2rem; transition: border-color 0.25s; }
+  .hero-links a:hover { border-color: var(--amber-hi); }
+
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 2.6rem; }
+  @media (min-width: 760px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat { background: var(--ink2); padding: 1.3rem 1.4rem; }
+  .stat .label { font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  .stat .value { font-family: var(--font-display); font-size: 2.1rem; color: var(--warm); margin-top: 0.35rem; font-variant-numeric: lining-nums; }
+  .stat .sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.15rem; }
+  .stats-note { font-size: 0.72rem; color: var(--muted); margin-top: 0.7rem; }
+
+  section.block { padding: 4.2rem 0; border-bottom: 1px solid var(--line); }
+  section.block h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin: 0.9rem 0 1rem; }
+  section.block .section-lead { max-width: 44rem; color: rgba(236, 231, 223, 0.72); }
+
+  .panel { background: rgba(30,25,19,0.55); border: 1px solid var(--line); padding: 1.6rem; }
+  .panel h3 { font-weight: 500; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); margin: 0 0 1.2rem; }
+  .grid-2 { display: grid; gap: 1.4rem; margin-top: 2.2rem; }
+  @media (min-width: 900px) { .grid-2 { grid-template-columns: 5fr 7fr; } }
+
+  .control { margin-bottom: 1.05rem; }
+  .control .row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .control label { font-size: 0.8rem; color: rgba(236, 231, 223, 0.85); }
+  .control output { font-size: 0.8rem; color: var(--amber-hi); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; margin: 0.45rem 0 0; appearance: none; -webkit-appearance: none; background: transparent; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--line); }
+  input[type="range"]::-moz-range-track { height: 2px; background: var(--line); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); margin-top: -6px; border: 2px solid var(--ink); }
+  input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--amber); border: 2px solid var(--ink); }
+  input[type="range"]:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+  .chart-title { font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.8rem; }
+  .chart-box { position: relative; }
+  .chart-box svg { display: block; width: 100%; height: auto; }
+  .chart-note { font-size: 0.72rem; color: var(--muted); margin-top: 0.75rem; }
+  .axis text, text.axis { font-family: var(--font-sans); font-size: 11px; fill: var(--muted); }
+  .gridline { stroke: var(--line); stroke-width: 1; }
+  .tooltip { position: absolute; pointer-events: none; z-index: 5; background: var(--ink2); border: 1px solid var(--line); color: var(--warm); font-size: 0.74rem; line-height: 1.45; padding: 0.5rem 0.65rem; opacity: 0; transition: opacity 0.12s; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); }
+  .tooltip .t-label { color: var(--muted); }
+  .tooltip.on { opacity: 1; }
+
+  .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .mini { background: var(--ink2); padding: 0.9rem 1rem; }
+  .mini .label { font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .mini .value { font-family: var(--font-display); font-size: 1.55rem; color: var(--warm); margin-top: 0.2rem; font-variant-numeric: lining-nums; }
+
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+  th, td { text-align: left; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  td { color: rgba(236, 231, 223, 0.85); font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  .cellbar { display: inline-block; height: 8px; background: var(--amber); border-radius: 0 3px 3px 0; vertical-align: middle; margin-right: 0.55rem; }
+
+  pre.code { background: var(--ink2); border: 1px solid var(--line); padding: 1.1rem 1.3rem; overflow-x: auto; font-size: 0.78rem; line-height: 1.7; color: rgba(236,231,223,0.85); margin: 0; }
+  pre.code .c { color: var(--muted); }
+  pre.code .a { color: var(--amber-hi); }
+  .formula { font-family: var(--font-display); font-style: italic; font-size: 1.25rem; color: var(--warm); border-left: 2px solid var(--amber); padding: 0.3rem 0 0.3rem 1.1rem; margin: 1.2rem 0; }
+
+  footer { padding: 2.6rem 0 3.4rem; }
+  footer .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  footer .sig { font-family: var(--font-display); font-style: italic; font-size: 1.1rem; }
+  footer p, footer a { font-size: 0.74rem; color: var(--muted); }
+  footer a:hover { color: var(--amber-hi); }
+
+  .honest { display: flex; gap: 0.8rem; align-items: flex-start; border: 1px dashed var(--line); padding: 1rem 1.2rem; margin-top: 1.6rem; font-size: 0.78rem; color: var(--muted); max-width: 52rem; }
+  .honest .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(194,116,42,0.7); flex-shrink: 0; margin-top: 0.35rem; }
+
+  .legend { display: flex; gap: 1.2rem; font-size: 0.72rem; color: var(--muted); margin-top: 0.6rem; }
+  .legend .k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 0.4rem; }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="https://portfolio-wjc.vercel.app" target="_blank" rel="noopener noreferrer">Wonseok Choi</a>
+    <nav aria-label="Page sections">
+      <a href="#sizing">Market sizing</a>
+      <a href="#case">Business case</a>
+      <a href="#landscape">Landscape</a>
+      <a href="#under">Under the hood</a>
+      <a href="https://github.com/jackjackjack-coffee/Consulting" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">consulting_toolkit — Python toolkit</p>
+    <h1 class="display">A market entry, modeled end to end</h1>
+    <p class="lead">
+      The quantitative core of a strategy-consulting engagement as a tested Python package:
+      <strong style="font-weight:400;color:var(--warm)">TAM / SAM / SOM market sizing</strong> with a bottom-up cross-check,
+      <strong style="font-weight:400;color:var(--warm)">competitor benchmarking</strong>,
+      <strong style="font-weight:400;color:var(--warm)">RFM customer segmentation</strong>, and an
+      <strong style="font-weight:400;color:var(--warm)">NPV / IRR business case</strong> with scenarios and tornado
+      sensitivity — assembled into a client-style report. The example engagement: a specialty coffee
+      chain weighing entry into a 2.4M-person metro. Run it live below.
+    </p>
+    <div class="chips">
+      <span class="chip">Python 3.10+</span>
+      <span class="chip">numpy · pandas · tabulate</span>
+      <span class="chip">pytest suite</span>
+      <span class="chip">Illustrative data</span>
+    </div>
+    <div class="hero-links">
+      <a href="https://github.com/jackjackjack-coffee/Consulting" target="_blank" rel="noopener noreferrer">View the code</a>
+      <a href="#sizing">Run the case ↓</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="label">TAM</div><div class="value">$282.7M</div><div class="sub">top-down category spend</div></div>
+      <div class="stat"><div class="label">SOM</div><div class="value">$9.3M</div><div class="sub">≈ bottom-up build ($10.0M)</div></div>
+      <div class="stat"><div class="label">Base-case NPV</div><div class="value">$652K</div><div class="sub">10% discount rate, 5 years</div></div>
+      <div class="stat"><div class="label">Base-case IRR</div><div class="value">13.5%</div><div class="sub">payback in 3.7 years</div></div>
+    </div>
+    <p class="stats-note">Figures from the toolkit's example engagement (<code>examples/market_entry_case.py</code> → <code>market_entry_report.md</code>). The interactive defaults below reproduce them exactly.</p>
+  </section>
+
+  <!-- ══════════════ MARKET SIZING ══════════════ -->
+  <section class="block" id="sizing">
+    <p class="eyebrow">01 — Market sizing</p>
+    <h2 class="display">Size the opportunity, then check it</h2>
+    <p class="section-lead">
+      Top-down: population → target customers → category spend → the share you can actually serve and win.
+      Bottom-up: what the planned footprint would earn from unit economics. A credible case needs the two
+      estimates to corroborate each other — triangulation, not hope.
+    </p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Assumptions</h3>
+        <div class="control"><div class="row"><label for="s-pop">Metro population</label><output id="s-pop-out"></output></div>
+          <input type="range" id="s-pop" min="500000" max="10000000" step="100000" value="2400000"></div>
+        <div class="control"><div class="row"><label for="s-share">Regular category customers</label><output id="s-share-out"></output></div>
+          <input type="range" id="s-share" min="5" max="70" step="1" value="38"></div>
+        <div class="control"><div class="row"><label for="s-spend">Annual spend per customer</label><output id="s-spend-out"></output></div>
+          <input type="range" id="s-spend" min="100" max="600" step="10" value="310"></div>
+        <div class="control"><div class="row"><label for="s-serv">Serviceable (reachable districts)</label><output id="s-serv-out"></output></div>
+          <input type="range" id="s-serv" min="10" max="90" step="1" value="55"></div>
+        <div class="control"><div class="row"><label for="s-obt">Obtainable share vs. incumbents</label><output id="s-obt-out"></output></div>
+          <input type="range" id="s-obt" min="1" max="15" step="0.5" value="6"></div>
+
+        <h3 style="margin-top:1.8rem">Bottom-up cross-check</h3>
+        <div class="control"><div class="row"><label for="b-out">Outlets</label><output id="b-out-out"></output></div>
+          <input type="range" id="b-out" min="2" max="30" step="1" value="12"></div>
+        <div class="control"><div class="row"><label for="b-tx">Transactions / outlet / day</label><output id="b-tx-out"></output></div>
+          <input type="range" id="b-tx" min="100" max="700" step="10" value="340"></div>
+        <div class="control"><div class="row"><label for="b-ticket">Average ticket</label><output id="b-ticket-out"></output></div>
+          <input type="range" id="b-ticket" min="3" max="15" step="0.1" value="6.8"></div>
+      </div>
+
+      <div class="panel">
+        <h3>The funnel</h3>
+        <div class="chart-box" id="funnel-box">
+          <svg id="funnel-svg" role="img" aria-label="TAM, SAM and SOM funnel with bottom-up cross-check"></svg>
+          <div class="tooltip" id="funnel-tip"></div>
+        </div>
+        <p class="chart-note" id="crosscheck-note"></p>
+        <p class="chart-note">
+          TAM = population × target share × spend · SAM = TAM × serviceable · SOM = SAM × obtainable.
+          The bottom-up bar is outlets × transactions × ticket × 360 operating days — an independent
+          estimate of the same number as SOM.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════ BUSINESS CASE ══════════════ -->
+  <section class="block" id="case">
+    <p class="eyebrow">02 — Business case</p>
+    <h2 class="display">Would entering create value?</h2>
+    <p class="section-lead">
+      Year 0 carries the investment; years 1–5 earn revenue × margin − overhead, with revenue compounding.
+      NPV is computed in closed form, IRR by bisection, payback by interpolation — implemented from first
+      principles in the toolkit. Flex the drivers and watch the recommendation change.
+    </p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Drivers</h3>
+        <div class="control"><div class="row"><label for="c-inv">Initial investment</label><output id="c-inv-out"></output></div>
+          <input type="range" id="c-inv" min="2000000" max="12000000" step="250000" value="6500000"></div>
+        <div class="control"><div class="row"><label for="c-rev">Year-1 revenue</label><output id="c-rev-out"></output></div>
+          <input type="range" id="c-rev" min="2000000" max="12000000" step="250000" value="6000000"></div>
+        <div class="control"><div class="row"><label for="c-gro">Revenue growth</label><output id="c-gro-out"></output></div>
+          <input type="range" id="c-gro" min="0" max="30" step="1" value="12"></div>
+        <div class="control"><div class="row"><label for="c-mar">Operating margin</label><output id="c-mar-out"></output></div>
+          <input type="range" id="c-mar" min="15" max="50" step="1" value="34"></div>
+        <div class="control"><div class="row"><label for="c-fix">Annual fixed costs</label><output id="c-fix-out"></output></div>
+          <input type="range" id="c-fix" min="0" max="2000000" step="50000" value="650000"></div>
+        <div class="control"><div class="row"><label for="c-dis">Discount rate</label><output id="c-dis-out"></output></div>
+          <input type="range" id="c-dis" min="5" max="20" step="0.5" value="10"></div>
+
+        <div style="margin-top:1.4rem">
+          <div class="mini-stats">
+            <div class="mini"><div class="label">NPV</div><div class="value" id="r-npv">—</div></div>
+            <div class="mini"><div class="label">IRR</div><div class="value" id="r-irr">—</div></div>
+            <div class="mini"><div class="label">Payback</div><div class="value" id="r-pay">—</div></div>
+          </div>
+        </div>
+
+        <p class="chart-title" style="margin-top:1.6rem">Scenarios &nbsp;·&nbsp; shifts mirror the example engagement</p>
+        <div class="table-scroll">
+          <table id="scen-table">
+            <thead><tr><th>Scenario</th><th class="num">NPV</th><th class="num">IRR</th><th class="num">Payback</th></tr></thead>
+            <tbody>
+              <tr><td>Upside <span style="color:var(--muted)">(growth +6pp, margin +3pp)</span></td><td class="num" id="sc-up-npv"></td><td class="num" id="sc-up-irr"></td><td class="num" id="sc-up-pay"></td></tr>
+              <tr><td>Base</td><td class="num" id="sc-base-npv"></td><td class="num" id="sc-base-irr"></td><td class="num" id="sc-base-pay"></td></tr>
+              <tr><td>Downside <span style="color:var(--muted)">(rev −17%, growth −7pp, margin −4pp)</span></td><td class="num" id="sc-dn-npv"></td><td class="num" id="sc-dn-irr"></td><td class="num" id="sc-dn-pay"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Cash flows &amp; cumulative position</h3>
+        <div class="chart-box" id="cash-box">
+          <svg id="cash-svg" role="img" aria-label="Yearly cash flows for the business case"></svg>
+          <div class="tooltip" id="cash-tip"></div>
+        </div>
+        <div class="legend">
+          <span><span class="k" style="background:var(--amber)"></span>inflow</span>
+          <span><span class="k" style="background:var(--blue)"></span>outflow</span>
+        </div>
+
+        <p class="chart-title" style="margin-top:1.8rem">What moves NPV — one-way sensitivity (tornado)</p>
+        <div class="chart-box" id="tornado-box">
+          <svg id="tornado-svg" role="img" aria-label="Tornado chart of NPV sensitivity to each driver"></svg>
+          <div class="tooltip" id="tornado-tip"></div>
+        </div>
+        <div class="legend">
+          <span><span class="k" style="background:var(--blue)"></span>driver at −swing</span>
+          <span><span class="k" style="background:var(--amber)"></span>driver at +swing</span>
+        </div>
+        <p class="chart-note">
+          Swings: revenue ±15%, margin ±15%, growth ±50%, investment ±15%, fixed costs ±25% — the value
+          hinges on the revenue drivers, which is why the example recommends a phased rollout.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════ LANDSCAPE & SEGMENTS ══════════════ -->
+  <section class="block" id="landscape">
+    <p class="eyebrow">03 — Landscape &amp; customers</p>
+    <h2 class="display">Who you're up against, who funds you</h2>
+    <p class="section-lead">
+      From the example engagement: four incumbent archetypes ranked on weighted, normalized KPIs
+      (direction-aware — a low price index is good, a low review score is not), and the chain's existing
+      customer base segmented by RFM to show which segments would fund the expansion.
+    </p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Competitive landscape — weighted composite</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Competitor</th><th class="num">Outlets</th><th class="num">Ticket</th><th class="num">Reviews</th><th class="num">Price idx</th><th>Composite</th></tr></thead>
+            <tbody>
+              <tr><td>Indie Third-Wave</td><td class="num">22</td><td class="num">$8.20</td><td class="num">4.6</td><td class="num">130</td><td><span class="cellbar" style="width:58px"></span>0.58</td></tr>
+              <tr><td>BrewCo (national)</td><td class="num">85</td><td class="num">$6.10</td><td class="num">3.9</td><td class="num">100</td><td><span class="cellbar" style="width:56px"></span>0.56</td></tr>
+              <tr><td>Harbor Roasters</td><td class="num">40</td><td class="num">$7.40</td><td class="num">4.3</td><td class="num">115</td><td><span class="cellbar" style="width:55px"></span>0.55</td></tr>
+              <tr><td>QuickCup Kiosks</td><td class="num">15</td><td class="num">$5.20</td><td class="num">3.6</td><td class="num">85</td><td><span class="cellbar" style="width:15px"></span>0.15</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="chart-note">Weights: reviews 35% · outlets 30% · ticket 20% · price 15%. KPIs are min-max normalized with "lower is better" columns inverted before weighting.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Customer segments — RFM on 3,000 customers</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Segment</th><th class="num">Customers</th><th class="num">Avg freq</th><th>Revenue share</th></tr></thead>
+            <tbody>
+              <tr><td>Champions</td><td class="num">625</td><td class="num">13.2</td><td><span class="cellbar" style="width:82px"></span>41%</td></tr>
+              <tr><td>Hibernating</td><td class="num">1,035</td><td class="num">3.8</td><td><span class="cellbar" style="width:34px"></span>17%</td></tr>
+              <tr><td>Need Attention</td><td class="num">234</td><td class="num">12.0</td><td><span class="cellbar" style="width:28px"></span>14%</td></tr>
+              <tr><td>Loyal / Growing</td><td class="num">366</td><td class="num">6.4</td><td><span class="cellbar" style="width:20px"></span>10%</td></tr>
+              <tr><td>At Risk (High Value)</td><td class="num">165</td><td class="num">9.6</td><td><span class="cellbar" style="width:18px"></span>9%</td></tr>
+              <tr><td>Casual Buyers</td><td class="num">366</td><td class="num">4.7</td><td><span class="cellbar" style="width:14px"></span>7%</td></tr>
+              <tr><td>New Customers</td><td class="num">209</td><td class="num">3.1</td><td><span class="cellbar" style="width:4px"></span>2%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="chart-note">Each customer scored 1–5 on recency, frequency and monetary value, then mapped to named strategic segments. A fifth of the base (Champions) drives 41% of revenue.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════ UNDER THE HOOD ══════════════ -->
+  <section class="block" id="under">
+    <p class="eyebrow">04 — Under the hood</p>
+    <h2 class="display">The toolkit itself</h2>
+    <p class="section-lead">
+      <code>consulting_toolkit</code> is a small, tested Python package that writes its analysis into a
+      single markdown deliverable, recommendation first. This page re-implements the same formulas in
+      JavaScript; the Python source is the reference implementation.
+    </p>
+
+    <div class="grid-2" style="grid-template-columns: 1fr; max-width: 100%;">
+      <div class="panel">
+        <h3>Repository layout &amp; quick start</h3>
+        <pre class="code">consulting_toolkit/
+├── market_sizing.py   <span class="c"># TAM/SAM/SOM funnel, bottom-up build, growth projection</span>
+├── benchmarking.py    <span class="c"># KPI normalization + weighted competitor ranking</span>
+├── segmentation.py    <span class="c"># RFM scoring, segment labels, segment summary</span>
+├── scenario.py        <span class="c"># NPV / IRR / payback, scenarios, tornado sensitivity</span>
+└── report.py          <span class="c"># markdown report assembly</span>
+examples/
+└── market_entry_case.py   <span class="c"># end-to-end case → market_entry_report.md</span>
+tests/                 <span class="c"># pytest suite covering every module</span>
+
+<span class="a">$</span> pip install -e ".[dev]"
+<span class="a">$</span> python examples/market_entry_case.py
+<span class="a">$</span> pytest</pre>
+
+        <p class="formula">NPV&nbsp;=&nbsp;Σ&nbsp;CF<sub>t</sub>&nbsp;/&nbsp;(1&nbsp;+&nbsp;r)<sup>t</sup> ,&nbsp;&nbsp;IRR&nbsp;solves&nbsp;NPV(r)&nbsp;=&nbsp;0&nbsp;by&nbsp;bisection</p>
+        <p class="chart-note" style="max-width:52rem">
+          Time-value-of-money from first principles: closed-form NPV, IRR bracketed and bisected, payback
+          interpolated inside the crossover year. The engagement's structure — MECE workstreams, top-down /
+          bottom-up triangulation, decision-ready deliverable — is the point as much as the numbers.
+        </p>
+
+        <div class="honest">
+          <span class="dot"></span>
+          <span>
+            All data is synthetic or illustrative — no client or proprietary data anywhere. This page was
+            built with AI assistance. At the default settings every figure above matches the toolkit's
+            generated report (<code>examples/market_entry_report.md</code>) exactly.
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-row">
+      <span class="sig">Wonseok Choi</span>
+      <p>
+        <a href="https://portfolio-wjc.vercel.app" target="_blank" rel="noopener noreferrer">Portfolio</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/jackjackjack-coffee/Consulting" target="_blank" rel="noopener noreferrer">github.com/jackjackjack-coffee/Consulting</a>
+      </p>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ────────────────────────────────────────────────────────────────────────────
+   consulting_toolkit — browser demo
+   Mirrors the Python package: market_sizing.top_down / bottom_up and
+   scenario.npv / irr / payback_period / run_scenarios / sensitivity.
+   Defaults reproduce examples/market_entry_report.md exactly.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const AMBER = "#c2742a", BLUE = "#5b8fd6", MUTED = "#8a8378", WARM = "#ece7df";
+
+function svgEl(tag, attrs) {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+function hbarPath(x, y, w, h, r, right = true) {
+  r = Math.min(r, h / 2, Math.abs(w));
+  if (w <= 0) return "";
+  if (right) return `M${x},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x} Z`;
+  return `M${x + w},${y} H${x + r} Q${x},${y} ${x},${y + r} V${y + h - r} Q${x},${y + h} ${x + r},${y + h} H${x + w} Z`;
+}
+function barPath(x, y, w, h, r, up = true) {
+  r = Math.min(r, w / 2, Math.abs(h));
+  if (h <= 0) return "";
+  if (up) return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
+  return `M${x},${y} V${y + h - r} Q${x},${y + h} ${x + r},${y + h} H${x + w - r} Q${x + w},${y + h} ${x + w},${y + h - r} V${y} Z`;
+}
+function placeTip(box, tip, px, py, html) {
+  tip.innerHTML = html;
+  tip.classList.add("on");
+  const bw = box.clientWidth;
+  const half = tip.offsetWidth / 2 + 6;
+  tip.style.left = Math.max(half, Math.min(bw - half, px)) + "px";
+  tip.style.top = Math.max(tip.offsetHeight + 12, py) + "px";
+}
+const fmtM = (x) => {
+  const a = Math.abs(x);
+  const s = x < 0 ? "−" : "";
+  if (a >= 1e9) return s + "$" + (a / 1e9).toFixed(1) + "B";
+  if (a >= 1e6) return s + "$" + (a / 1e6).toFixed(1) + "M";
+  if (a >= 1e3) return s + "$" + Math.round(a / 1e3) + "K";
+  return s + "$" + Math.round(a);
+};
+const fmtMoney = (x) => "$" + Math.round(x).toLocaleString("en-US");
+
+/* ══════════════ finance primitives (scenario.py) ══════════════ */
+function cashFlows(c) {
+  const flows = [-c.inv];
+  for (let y = 1; y <= 5; y++) {
+    const rev = c.rev * Math.pow(1 + c.gro, y - 1);
+    flows.push(rev * c.mar - c.fix);
+  }
+  return flows;
+}
+function npv(rate, flows) {
+  let s = 0;
+  flows.forEach((cf, t) => { s += cf / Math.pow(1 + rate, t); });
+  return s;
+}
+function irr(flows) {
+  let lo = -0.99, hi = 10.0;
+  let fLo = npv(lo, flows), fHi = npv(hi, flows);
+  if (fLo * fHi > 0) return null; /* not bracketed */
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2, fMid = npv(mid, flows);
+    if (Math.abs(fMid) < 1e-9) return mid;
+    if (fLo * fMid < 0) { hi = mid; } else { lo = mid; fLo = fMid; }
+  }
+  return (lo + hi) / 2;
+}
+function payback(flows) {
+  let cum = 0;
+  for (let t = 0; t < flows.length; t++) {
+    const prev = cum;
+    cum += flows[t];
+    if (cum >= 0 && t > 0) return t - 1 + (flows[t] > 0 ? -prev / flows[t] : 0);
+  }
+  return null;
+}
+function evaluate(c, rate) {
+  const flows = cashFlows(c);
+  return { npv: npv(rate, flows), irr: irr(flows), pay: payback(flows), flows };
+}
+
+/* ══════════════ market sizing ══════════════ */
+function renderSizing() {
+  const pop = +$("s-pop").value;
+  const share = +$("s-share").value / 100;
+  const spend = +$("s-spend").value;
+  const serv = +$("s-serv").value / 100;
+  const obt = +$("s-obt").value / 100;
+  const outlets = +$("b-out").value;
+  const tx = +$("b-tx").value;
+  const ticket = +$("b-ticket").value;
+
+  $("s-pop-out").textContent = (pop / 1e6).toFixed(1) + "M people";
+  $("s-share-out").textContent = Math.round(share * 100) + "%";
+  $("s-spend-out").textContent = "$" + spend + " / yr";
+  $("s-serv-out").textContent = Math.round(serv * 100) + "%";
+  $("s-obt-out").textContent = (obt * 100).toFixed(1) + "%";
+  $("b-out-out").textContent = outlets;
+  $("b-tx-out").textContent = tx;
+  $("b-ticket-out").textContent = "$" + ticket.toFixed(2);
+
+  const tam = pop * share * spend;
+  const sam = tam * serv;
+  const som = sam * obt;
+  const bu = outlets * tx * ticket * 360;
+
+  drawFunnel(tam, sam, som, bu, serv, obt);
+  const ratio = som > 0 ? bu / som : 0;
+  const verdict = ratio > 0.5 && ratio < 2
+    ? "the two estimates corroborate each other."
+    : "the estimates diverge — revisit the assumptions before trusting either.";
+  $("crosscheck-note").innerHTML =
+    `Bottom-up build: <strong style="color:var(--warm);font-weight:400">${fmtM(bu)}</strong> = ` +
+    `<strong style="color:var(--warm);font-weight:400">${Math.round(ratio * 100)}%</strong> of top-down SOM — ${verdict}`;
+}
+
+function drawFunnel(tam, sam, som, bu, serv, obt) {
+  const svg = $("funnel-svg"), tip = $("funnel-tip"), box = $("funnel-box");
+  const rows = [
+    { label: "TAM", value: tam, note: "total category spend", pct: null },
+    { label: "SAM", value: sam, note: "reachable with the footprint", pct: serv },
+    { label: "SOM", value: som, note: "winnable vs. incumbents", pct: obt },
+    { label: "Bottom-up", value: bu, note: "outlets × traffic × ticket × 360d", pct: null },
+  ];
+  const W = 560, ROW = 52, PL = 96, PR = 86, PT = 8, PB = 8;
+  const H = PT + rows.length * ROW + PB;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  clearSvg(svg);
+  const maxV = Math.max(tam, 1);
+  const iw = W - PL - PR;
+
+  rows.forEach((r, k) => {
+    const y = PT + k * ROW + 10;
+    const h = ROW - 22;
+    const w = Math.max(3, (r.value / maxV) * iw);
+    const lbl = svgEl("text", { x: PL - 10, y: y + h / 2 + 4, "text-anchor": "end", class: "axis", fill: WARM });
+    lbl.textContent = r.label;
+    svg.appendChild(lbl);
+    svg.appendChild(svgEl("path", { d: hbarPath(PL, y, w, h, 4), fill: AMBER, opacity: r.label === "Bottom-up" ? 0.55 : 1 }));
+    const val = svgEl("text", { x: PL + w + 8, y: y + h / 2 + 4, "text-anchor": "start", class: "axis", fill: WARM });
+    val.textContent = fmtM(r.value) + (r.pct != null ? ` · ${Math.round(r.pct * 100)}%` : "");
+    svg.appendChild(val);
+    const sub = svgEl("text", { x: PL, y: y + h + 11, "text-anchor": "start", class: "axis" });
+    sub.textContent = r.note;
+    svg.appendChild(sub);
+
+    const hit = svgEl("rect", { x: 0, y: PT + k * ROW, width: W, height: ROW, fill: "transparent" });
+    hit.addEventListener("mousemove", (e) => {
+      const rect = box.getBoundingClientRect();
+      placeTip(box, tip, e.clientX - rect.left, e.clientY - rect.top,
+        `<span class="t-label">${r.label}</span><br>${fmtMoney(r.value)} / yr`);
+    });
+    hit.addEventListener("mouseleave", () => tip.classList.remove("on"));
+    svg.appendChild(hit);
+  });
+}
+
+/* ══════════════ business case ══════════════ */
+function caseInputs() {
+  return {
+    inv: +$("c-inv").value,
+    rev: +$("c-rev").value,
+    gro: +$("c-gro").value / 100,
+    mar: +$("c-mar").value / 100,
+    fix: +$("c-fix").value,
+  };
+}
+const fmtIrr = (v) => (v == null ? "n/a" : (v * 100).toFixed(1) + "%");
+const fmtPay = (v) => (v == null ? "beyond horizon" : v.toFixed(1) + " yrs");
+
+function renderCase() {
+  const c = caseInputs();
+  const rate = +$("c-dis").value / 100;
+  $("c-inv-out").textContent = fmtM(c.inv);
+  $("c-rev-out").textContent = fmtM(c.rev);
+  $("c-gro-out").textContent = Math.round(c.gro * 100) + "% / yr";
+  $("c-mar-out").textContent = Math.round(c.mar * 100) + "%";
+  $("c-fix-out").textContent = fmtM(c.fix) + " / yr";
+  $("c-dis-out").textContent = (rate * 100).toFixed(1) + "%";
+
+  const base = evaluate(c, rate);
+  $("r-npv").textContent = fmtM(base.npv);
+  $("r-irr").textContent = fmtIrr(base.irr);
+  $("r-pay").textContent = base.pay == null ? "—" : base.pay.toFixed(1) + " yrs";
+
+  /* scenarios — same shifts as the example engagement's overrides */
+  const up = evaluate({ ...c, gro: c.gro + 0.06, mar: c.mar + 0.03 }, rate);
+  const dn = evaluate({ ...c, rev: c.rev * 5 / 6, gro: Math.max(0, c.gro - 0.07), mar: c.mar - 0.04 }, rate);
+  $("sc-up-npv").textContent = fmtM(up.npv); $("sc-up-irr").textContent = fmtIrr(up.irr); $("sc-up-pay").textContent = fmtPay(up.pay);
+  $("sc-base-npv").textContent = fmtM(base.npv); $("sc-base-irr").textContent = fmtIrr(base.irr); $("sc-base-pay").textContent = fmtPay(base.pay);
+  $("sc-dn-npv").textContent = fmtM(dn.npv); $("sc-dn-irr").textContent = fmtIrr(dn.irr); $("sc-dn-pay").textContent = fmtPay(dn.pay);
+
+  drawCash(base.flows);
+  drawTornado(c, rate, base.npv);
+}
+
+function drawCash(flows) {
+  const svg = $("cash-svg"), tip = $("cash-tip"), box = $("cash-box");
+  const W = 560, H = 250, PL = 52, PR = 10, PT = 12, PB = 26;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  clearSvg(svg);
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const lo = Math.min(0, ...flows) * 1.12;
+  const hi = Math.max(0, ...flows) * 1.25;
+  const Y = (v) => PT + ih - ((v - lo) / (hi - lo)) * ih;
+  const bw = iw / flows.length;
+
+  const ticks = 4;
+  for (let g = 0; g <= ticks; g++) {
+    const v = lo + ((hi - lo) * g) / ticks;
+    svg.appendChild(svgEl("line", { x1: PL, y1: Y(v), x2: W - PR, y2: Y(v), class: "gridline", "stroke-dasharray": "2 4" }));
+    const t = svgEl("text", { x: PL - 6, y: Y(v) + 4, "text-anchor": "end", class: "axis" });
+    t.textContent = fmtM(v);
+    svg.appendChild(t);
+  }
+  svg.appendChild(svgEl("line", { x1: PL, y1: Y(0), x2: W - PR, y2: Y(0), stroke: MUTED, "stroke-width": 1, opacity: 0.7 }));
+
+  let cum = 0;
+  const cumPts = [];
+  flows.forEach((cf, k) => {
+    cum += cf;
+    cumPts.push(cum);
+    const w = bw * 0.5;
+    const x = PL + k * bw + (bw - w) / 2;
+    const positive = cf >= 0;
+    const y = positive ? Y(cf) : Y(0);
+    const h = Math.abs(Y(cf) - Y(0));
+    svg.appendChild(svgEl("path", { d: positive ? barPath(x, y, w, h, 4, true) : barPath(x, y, w, h, 4, false), fill: positive ? AMBER : BLUE }));
+    const xl = svgEl("text", { x: PL + k * bw + bw / 2, y: H - 8, "text-anchor": "middle", class: "axis" });
+    xl.textContent = "Y" + k;
+    svg.appendChild(xl);
+
+    const hit = svgEl("rect", { x: PL + k * bw, y: PT, width: bw, height: ih, fill: "transparent" });
+    const cumHere = cum;
+    hit.addEventListener("mousemove", (e) => {
+      const rect = box.getBoundingClientRect();
+      placeTip(box, tip, e.clientX - rect.left, e.clientY - rect.top,
+        `<span class="t-label">Year ${k}</span><br>cash flow ${fmtM(cf)}<br>cumulative ${fmtM(cumHere)}`);
+    });
+    hit.addEventListener("mouseleave", () => tip.classList.remove("on"));
+    svg.appendChild(hit);
+  });
+
+  /* cumulative line overlay */
+  let d = "";
+  cumPts.forEach((v, k) => {
+    const x = PL + k * bw + bw / 2;
+    d += (k === 0 ? "M" : "L") + x.toFixed(1) + "," + Y(v).toFixed(1);
+  });
+  svg.appendChild(svgEl("path", { d, fill: "none", stroke: WARM, "stroke-width": 1.5, "stroke-dasharray": "4 3", opacity: 0.65 }));
+  const lastX = PL + (cumPts.length - 1) * bw + bw / 2;
+  const t = svgEl("text", { x: lastX, y: Y(cumPts[cumPts.length - 1]) - 8, "text-anchor": "end", class: "axis", fill: WARM });
+  t.textContent = "cumulative " + fmtM(cumPts[cumPts.length - 1]);
+  svg.appendChild(t);
+}
+
+function drawTornado(c, rate, baseNpv) {
+  const svg = $("tornado-svg"), tip = $("tornado-tip"), box = $("tornado-box");
+  const swings = [
+    ["Year-1 revenue", "rev", 0.15],
+    ["Operating margin", "mar", 0.15],
+    ["Revenue growth", "gro", 0.50],
+    ["Initial investment", "inv", 0.15],
+    ["Fixed costs", "fix", 0.25],
+  ];
+  const rows = swings.map(([label, key, swing]) => {
+    const loNpv = evaluate({ ...c, [key]: c[key] * (1 - swing) }, rate).npv;
+    const hiNpv = evaluate({ ...c, [key]: c[key] * (1 + swing) }, rate).npv;
+    return { label, swing, loNpv, hiNpv, spread: Math.abs(hiNpv - loNpv) };
+  }).sort((a, b) => b.spread - a.spread);
+
+  const W = 560, ROW = 42, PL = 128, PR = 14, PT = 10, PB = 26;
+  const H = PT + rows.length * ROW + PB;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  clearSvg(svg);
+  const iw = W - PL - PR;
+  const allVals = rows.flatMap((r) => [r.loNpv, r.hiNpv, baseNpv]);
+  const lo = Math.min(...allVals), hi = Math.max(...allVals);
+  const pad = (hi - lo) * 0.06 || 1;
+  const X = (v) => PL + ((v - (lo - pad)) / ((hi + pad) - (lo - pad))) * iw;
+
+  /* base line */
+  const bx = X(baseNpv);
+  svg.appendChild(svgEl("line", { x1: bx, y1: PT, x2: bx, y2: H - PB, stroke: MUTED, "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0.8 }));
+  const bt = svgEl("text", { x: bx, y: H - 10, "text-anchor": "middle", class: "axis" });
+  bt.textContent = "base " + fmtM(baseNpv);
+  svg.appendChild(bt);
+
+  rows.forEach((r, k) => {
+    const y = PT + k * ROW + 8;
+    const h = ROW - 20;
+    const lbl = svgEl("text", { x: PL - 10, y: y + h / 2 + 4, "text-anchor": "end", class: "axis" });
+    lbl.textContent = r.label;
+    svg.appendChild(lbl);
+
+    [[r.loNpv, BLUE], [r.hiNpv, AMBER]].forEach(([v, color]) => {
+      const x0 = Math.min(bx, X(v)), x1 = Math.max(bx, X(v));
+      if (x1 - x0 < 0.5) return;
+      svg.appendChild(svgEl("path", { d: hbarPath(x0, y, x1 - x0, h, 3, X(v) >= bx), fill: color }));
+    });
+
+    const hit = svgEl("rect", { x: 0, y: PT + k * ROW, width: W, height: ROW, fill: "transparent" });
+    hit.addEventListener("mousemove", (e) => {
+      const rect = box.getBoundingClientRect();
+      placeTip(box, tip, e.clientX - rect.left, e.clientY - rect.top,
+        `<span class="t-label">${r.label} ±${Math.round(r.swing * 100)}%</span><br>` +
+        `NPV ${fmtM(r.loNpv)} … ${fmtM(r.hiNpv)}<br>spread ${fmtM(r.spread)}`);
+    });
+    hit.addEventListener("mouseleave", () => tip.classList.remove("on"));
+    svg.appendChild(hit);
+  });
+}
+
+/* ══════════════ wiring ══════════════ */
+["s-pop", "s-share", "s-spend", "s-serv", "s-obt", "b-out", "b-tx", "b-ticket"].forEach((id) =>
+  $(id).addEventListener("input", renderSizing));
+["c-inv", "c-rev", "c-gro", "c-mar", "c-fix", "c-dis"].forEach((id) =>
+  $(id).addEventListener("input", renderCase));
+
+renderSizing();
+renderCase();
+</script>
+</body>
+</html>
