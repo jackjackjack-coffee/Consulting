@@ -5,7 +5,6 @@ each customer is scored 1-5 on how recently they bought, how often, and how
 much they spend, then mapped to named strategic segments.
 """
 
-import numpy as np
 import pandas as pd
 
 REQUIRED_COLUMNS = ["customer_id", "order_date", "order_value"]
@@ -53,7 +52,9 @@ def score_rfm(rfm: pd.DataFrame, n_bins: int = 5) -> pd.DataFrame:
     scored["m_score"] = quantile_score(scored["monetary"], higher_is_better=True)
     scored["segment"] = [
         _label(r, f, m)
-        for r, f, m in zip(scored["r_score"], scored["f_score"], scored["m_score"])
+        for r, f, m in zip(
+            scored["r_score"], scored["f_score"], scored["m_score"], strict=True
+        )
     ]
     return scored
 

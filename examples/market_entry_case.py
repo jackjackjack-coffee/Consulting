@@ -12,34 +12,16 @@ Run from the repository root:
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from consulting_toolkit.benchmarking import weighted_ranking
+from consulting_toolkit.breakeven import breakeven_revenue, breakeven_units, margin_of_safety
+from consulting_toolkit.data import simulate_transactions
 from consulting_toolkit.market_sizing import bottom_up, top_down
-from consulting_toolkit.report import build_report
+from consulting_toolkit.report import build_report, money
 from consulting_toolkit.scenario import BusinessCase, run_scenarios, sensitivity
 from consulting_toolkit.segmentation import rfm_table, score_rfm, segment_summary
-
-
-def simulate_transactions(n_customers: int = 3000, seed: int = 11) -> pd.DataFrame:
-    """Synthetic 12-month transaction log for the chain's home market."""
-    rng = np.random.default_rng(seed)
-    rows = []
-    start = pd.Timestamp("2025-07-01")
-    for customer_id in range(n_customers):
-        n_orders = rng.poisson(rng.gamma(2.0, 3.0)) + 1
-        days = rng.integers(0, 365, size=n_orders)
-        spend_level = rng.lognormal(2.0, 0.4)
-        for day in days:
-            rows.append(
-                {
-                    "customer_id": customer_id,
-                    "order_date": start + pd.Timedelta(days=int(day)),
-                    "order_value": round(spend_level * rng.uniform(0.7, 1.3), 2),
-                }
-            )
-    return pd.DataFrame(rows)
+from consulting_toolkit.simulation import simulate_npv, summarize_npv
 
 
 def main():
@@ -111,6 +93,36 @@ def main():
         },
     )
 
+    # 5. Monte Carlo risk simulation: low / most-likely / high estimates for
+    # each driver (triangular), independent draws, 10,000 cases.
+    npvs = simulate_npv(
+        base_case,
+        discount_rate=0.10,
+        drivers={
+            "year1_revenue": ("triangular", 4_800_000, 6_000_000, 6_900_000),
+            "growth": ("triangular", 0.03, 0.12, 0.20),
+            "operating_margin": ("triangular", 0.28, 0.34, 0.38),
+            "initial_investment": ("triangular", 5_800_000, 6_500_000, 7_800_000),
+            "fixed_costs": ("normal", 650_000, 60_000),
+        },
+        n_sims=10_000,
+        seed=42,
+    )
+    simulation = summarize_npv(npvs)
+
+    # 6. Break-even for a mature outlet's unit economics.
+    ticket, variable_cost, outlet_fixed = 6.80, 2.60, 380_000
+    be_units = breakeven_units(outlet_fixed, ticket, variable_cost)
+    be_revenue = breakeven_revenue(outlet_fixed, ticket, variable_cost)
+    planned_revenue = 340 * ticket * 360  # plan: 340 transactions/day
+    safety = margin_of_safety(planned_revenue, be_revenue)
+    breakeven = {
+        "Break-even transactions / day": f"{be_units / 360:,.0f}",
+        "Break-even annual revenue": money(be_revenue),
+        "Planned annual revenue (340 tx/day)": money(planned_revenue),
+        "Margin of safety": f"{safety:.0%}",
+    }
+
     recommendation = (
         "Enter the market with a 12-outlet footprint concentrated in dense urban "
         "districts, but stage the rollout. The top-down SOM (~$9M) is corroborated "
@@ -118,8 +130,10 @@ def main():
         "a 10% discount rate with payback inside the 5-year horizon. The case is "
         "not robust to the downside scenario (negative NPV), and sensitivity "
         "analysis shows value hinges on revenue drivers (year-1 revenue and "
-        "operating margin). De-risk with a phased rollout: 4 pilot outlets in "
-        "year 1, expanding only if unit economics match plan."
+        "operating margin). Monte Carlo simulation across 10,000 cases puts "
+        f"the probability of value creation at {simulation['prob_value_creating']:.0%}. "
+        "De-risk with a phased rollout: 4 pilot outlets in year 1, expanding "
+        "only if unit economics match plan."
     )
 
     report = build_report(
@@ -131,6 +145,8 @@ def main():
         segments=segments,
         scenarios=scenarios,
         sensitivities=sensitivities,
+        simulation=simulation,
+        breakeven=breakeven,
     )
 
     out_path = Path(__file__).parent / "market_entry_report.md"

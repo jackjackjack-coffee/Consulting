@@ -5,7 +5,8 @@ import pandas as pd
 from .market_sizing import MarketSize
 
 
-def _money(value: float) -> str:
+def money(value: float) -> str:
+    """Compact currency formatting used throughout the report."""
     if abs(value) >= 1e9:
         return f"${value / 1e9:,.2f}B"
     if abs(value) >= 1e6:
@@ -22,8 +23,15 @@ def build_report(
     segments: pd.DataFrame,
     scenarios: dict[str, dict],
     sensitivities: dict[str, tuple[float, float]],
+    simulation: dict | None = None,
+    breakeven: dict[str, str] | None = None,
 ) -> str:
-    """Render all analyses into a single markdown document."""
+    """Render all analyses into a single markdown document.
+
+    `simulation` is an NPV summary from `simulation.summarize_npv`;
+    `breakeven` maps row labels to pre-formatted values. Both sections are
+    omitted when not supplied.
+    """
     lines = [f"# {title}", ""]
 
     lines += ["## Recommendation", "", recommendation, ""]
@@ -33,11 +41,11 @@ def build_report(
         "",
         "| Funnel stage | Annual revenue |",
         "|---|---|",
-        f"| TAM | {_money(market.tam)} |",
-        f"| SAM | {_money(market.sam)} |",
-        f"| SOM | {_money(market.som)} |",
+        f"| TAM | {money(market.tam)} |",
+        f"| SAM | {money(market.sam)} |",
+        f"| SOM | {money(market.som)} |",
         "",
-        f"Bottom-up cross-check from unit economics: {_money(bottom_up_estimate)} "
+        f"Bottom-up cross-check from unit economics: {money(bottom_up_estimate)} "
         f"({bottom_up_estimate / market.som:.0%} of top-down SOM).",
         "",
     ]
@@ -69,7 +77,7 @@ def build_report(
             else "beyond horizon"
         )
         lines.append(
-            f"| {name} | {_money(result['npv'])} | {result['irr']:.1%} | {payback} |"
+            f"| {name} | {money(result['npv'])} | {result['irr']:.1%} | {payback} |"
         )
     lines.append("")
 
@@ -84,8 +92,37 @@ def build_report(
     )
     for driver, (low, high) in ordered:
         lines.append(
-            f"| {driver} | {_money(low)} | {_money(high)} | {_money(abs(high - low))} |"
+            f"| {driver} | {money(low)} | {money(high)} | {money(abs(high - low))} |"
         )
     lines.append("")
+
+    if simulation is not None:
+        lines += [
+            "## Risk simulation (Monte Carlo)",
+            "",
+            f"Across {simulation['n_sims']:,} simulated cases, the probability of "
+            f"creating value at the hurdle rate is "
+            f"**{simulation['prob_value_creating']:.0%}**.",
+            "",
+            "| NPV distribution | Value |",
+            "|---|---|",
+            f"| Mean | {money(simulation['mean'])} |",
+            f"| 5th percentile | {money(simulation['p5'])} |",
+            f"| 25th percentile | {money(simulation['p25'])} |",
+            f"| Median | {money(simulation['p50'])} |",
+            f"| 75th percentile | {money(simulation['p75'])} |",
+            f"| 95th percentile | {money(simulation['p95'])} |",
+            "",
+        ]
+
+    if breakeven is not None:
+        lines += [
+            "## Outlet break-even",
+            "",
+            "| Measure | Value |",
+            "|---|---|",
+        ]
+        lines += [f"| {label} | {value} |" for label, value in breakeven.items()]
+        lines.append("")
 
     return "\n".join(lines)
